@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.3
+Audit menyeluruh lanjutan (tanpa laporan kegagalan baru) untuk memastikan seluruh komponen build sudah versi stabil terbaru dan tidak ada celah tersisa yang bisa memicu error di masa depan.
+- Template Android bawaan NexaBuild (dipakai untuk jenis proyek "generated"/"web") masih memakai Android Gradle Plugin (AGP) 8.9.1 dan plugin Kotlin terpisah `org.jetbrains.kotlin.android` 2.2.20 — sudah tertinggal dari rilis stabil terbaru. Dinaikkan ke **AGP 9.5.0** (rilis stabil resmi terbaru). Karena AGP 9.0 ke atas sudah menyertakan "built-in Kotlin" yang justru **bentrok (build error)** bila plugin Kotlin terpisah masih dipasang, plugin `org.jetbrains.kotlin.android` dan blok `kotlinOptions { jvmTarget = "17" }` dihapus dari template (jvmTarget otomatis mengikuti `compileOptions` yang sudah diatur Java 17) — ini mencegah kegagalan build baru yang pasti akan muncul jika AGP hanya dinaikkan begitu saja tanpa migrasi ini.
+- Step "Setup Gradle" di `build.yml` dibuat mengikuti jenis proyek: proyek bawaan NexaBuild sendiri ("generated"/"web", yang sepenuhnya dikendalikan template ini) memakai **Gradle 9.6.0** (versi minimum/bawaan resmi untuk AGP 9.5.0), sedangkan proyek Android yang diunggah pengguna sendiri (jenis "gradle" tanpa `gradlew`, "capacitor", "rn", "flutter") tetap memakai Gradle 8.11.1 agar kompatibilitas mundur dengan proyek lama milik pengguna tidak ikut berisiko rusak oleh lompatan versi besar yang tidak mereka kontrol.
+- Diverifikasi: AGP 9.6.0 masih berstatus preview/alpha (belum stabil) sehingga sengaja tidak dipakai; `compileSdk`/`targetSdk`, `build-tools;36.0.0`, dan ambang peringatan target API Google Play (≥36) pada `collect.py` sudah diperiksa ulang dan masih sesuai dengan ketentuan Google Play saat ini, tidak perlu diubah.
+- Kode `MainActivity.kt` yang dihasilkan diperiksa ulang: tidak memakai sintaks Kotlin apa pun yang bergantung versi lama, sepenuhnya kompatibel dengan compiler Kotlin bawaan AGP 9.5.0.
+- `js/template.js` disinkronkan ulang agar repo build pengguna menerima seluruh pembaruan ini lewat banner "Perbarui repo build".
+
+## 2.0.2
+Perbaikan lanjutan: build sudah lolos tahap validasi workflow, tapi gagal di step "Install image processor".
+- Penyebab: step ini memanggil Python bawaan sistem di runner `ubuntu-latest`, yang versinya bisa berubah sewaktu-waktu mengikuti image GitHub. Saat versi sistemnya naik, tidak ada wheel siap pakai untuk `Pillow==11.1.0` yang dipasang sebelumnya, sehingga pip terpaksa mengompilasi dari sumber dan gagal (`Failed building wheel for Pillow`).
+- Perbaikan: menambahkan step `Setup Python` (`actions/setup-python@v5`, Python 3.12 tetap/terkunci, tidak ikut bergeser mengikuti image runner), melonggarkan versi ke rentang modern `Pillow>=11.1,<15` dengan `--prefer-binary` (otomatis memakai rilis terbaru yang tersedia, saat ini 13.x), dan menambahkan fallback pemasangan dependency kompilasi (`zlib1g-dev`, `libjpeg-dev`, dll.) jika suatu saat tetap tidak ada wheel siap pakai.
+- Sekalian membersihkan semua peringatan "deprecated"/Node 20 yang muncul di log: `actions/checkout` dinaikkan ke v5, `actions/setup-java` ke v5, `actions/setup-node` ke v5 (sudah dicek resmi tersedia), di seluruh workflow (`build.yml`, `check.yml`, `ci.yml`, `pages.yml`).
+- `js/template.js` disinkronkan ulang lagi supaya repo build pengguna menerima semua perbaikan ini.
+
 ## 2.0.1
 Perbaikan kritis: semua build gagal total sebelum sempat berjalan.
 - `build.yml` (job `sign`) memakai `${{ runner.temp }}` di dalam `env:` level job. Context `runner` tidak tersedia di situ, sehingga GitHub menolak workflow saat dipanggil (`422 Unrecognized named-value: 'runner'`) dan build selalu gagal 8% tanpa sempat mengompilasi apa pun. Diganti dengan step `Resolve runner-local paths` yang menulis `BUNDLETOOL_JAR` ke `$GITHUB_ENV` memakai variabel lingkungan bawaan runner `$RUNNER_TEMP`.
