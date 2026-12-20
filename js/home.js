@@ -116,7 +116,8 @@ function wLink(){const tp=S.tp||"buildernexa/apk-template";return `<a class="lk"
 const PS=[["Prepare source","Sumber","folder"],["Setup Java","Java","package"],["Setup Gradle","Gradle","layers"],["Generate project","Buat","wand"],["Build","Build","build"],["Sign and validate outputs","Tanda","shield"],["Release","Rilis","rocket"]];
 function plRender(){
  const e=$("#pl");if(!e)return;
- e.innerHTML=PS.map(([n,l,i])=>{const v=PL[n],c=v==="success"?"ok":v==="in_progress"?"on":v==="failure"?"er":"";return `<div class="ps ${c}"><i>${c==="ok"?ico("check"):c==="er"?ico("x"):ico(i)}</i><span>${l}</span></div>`}).join("");
+ const plv=n=>PL[n]!==undefined?PL[n]:Object.keys(PL).find(k=>k.startsWith(n))?PL[Object.keys(PL).find(k=>k.startsWith(n))]:undefined;
+ e.innerHTML=PS.map(([n,l,i])=>{const v=plv(n),c=v==="success"?"ok":v==="in_progress"?"on":v==="failure"?"er":"";return `<div class="ps ${c}"><i>${c==="ok"?ico("check"):c==="er"?ico("x"):ico(i)}</i><span>${l}</span></div>`}).join("");
  const p=$("#pls");if(p)p.textContent=busy?"Berjalan":Object.values(PL).includes("failure")?"Gagal":Object.keys(PL).length?"Selesai":"Siap";
 }
 function stats(){
